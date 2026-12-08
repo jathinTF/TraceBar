@@ -1,0 +1,293 @@
+.wrapper {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background:
+    radial-gradient(circle at 10% 20%, rgba(79, 70, 229, 0.2), transparent 35%),
+    radial-gradient(circle at 80% 80%, rgba(14, 165, 233, 0.15), transparent 40%),
+    linear-gradient(165deg, #eef2ff 0%, #f8fafc 45%, #eff6ff 100%);
+}
+
+.shell {
+  width: min(100%, 980px);
+  min-height: 620px;
+  display: grid;
+  grid-template-columns: 1fr 430px;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  box-shadow: 0 25px 60px rgba(15, 23, 42, 0.2);
+  background: #ffffff;
+}
+
+.brandPanel {
+  padding: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: #e2e8f0;
+  background:
+    linear-gradient(150deg, rgba(15, 23, 42, 0.25), rgba(15, 23, 42, 0.8)),
+    linear-gradient(125deg, #312e81, #1d4ed8 48%, #0f172a 100%);
+}
+
+.brandRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand {
+  width: fit-content;
+  padding: 8px 12px;
+  border: 1px solid rgba(226, 232, 240, 0.35);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.brandPanel h1 {
+  margin-top: 22px;
+  font-size: clamp(1.7rem, 2.8vw, 2.4rem);
+  line-height: 1.2;
+  color: #f8fafc;
+}
+
+.brandPanel p {
+  margin-top: 16px;
+  color: #cbd5e1;
+  line-height: 1.6;
+}
+
+.badges {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.badges span {
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #dbeafe;
+  border: 1px solid rgba(191, 219, 254, 0.35);
+  background: rgba(30, 41, 59, 0.35);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  padding: 48px 38px;
+  background: #ffffff;
+}
+
+.header {
+  margin-bottom: 26px;
+}
+
+.formLogo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  color: #1e1b4b;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.kicker {
+  color: #4338ca;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.header h2 {
+  margin-top: 10px;
+  font-size: 1.85rem;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.header p {
+  margin-top: 8px;
+  color: #475569;
+}
+
+.form {
+  display: grid;
+  gap: 10px;
+}
+
+.form label {
+  font-size: 0.88rem;
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.form input {
+  border: 1px solid #d4d8e3;
+  border-radius: 12px;
+  height: 46px;
+  padding: 0 14px;
+  color: #0f172a;
+  background: #f8fafc;
+  font-size: 0.95rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.form input:focus {
+  outline: none;
+  border-color: #6366f1;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.18);
+}
+
+.form button {
+  margin-top: 12px;
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #ffffff;
+  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  box-shadow: 0 12px 24px rgba(79, 70, 229, 0.28);
+}
+
+.form button:hover {
+  filter: brightness(1.03);
+  transform: translateY(-1px);
+}
+
+.form button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.errorText {
+  order: -1;
+  grid-column: 1 / -1;
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.footer {
+  margin-top: 20px;
+  font-size: 0.88rem;
+  color: #64748b;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer a {
+  color: #4338ca;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.expiryOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.expiryDialog {
+  position: relative;
+  width: min(100%, 420px);
+  border-radius: 16px;
+  padding: 28px 26px 24px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+}
+
+.expiryDialogClose {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.expiryDialogClose:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.expiryDialogClose svg {
+  width: 20px;
+  height: 20px;
+}
+
+.expiryDialog h3 {
+  margin: 0 32px 12px 0;
+  font-size: 1.2rem;
+  color: #0f172a;
+}
+
+.expiryDialog p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: #475569;
+}
+
+@media (max-width: 920px) {
+  .shell {
+    grid-template-columns: 1fr;
+    min-height: unset;
+  }
+
+  .brandPanel {
+    padding: 34px 28px;
+  }
+
+  .card {
+    padding: 34px 28px;
+  }
+}
+
+@media (max-width: 520px) {
+  .wrapper {
+    padding: 14px;
+  }
+
+  .brandPanel {
+    padding: 26px 20px;
+  }
+
+  .card {
+    padding: 26px 20px;
+  }
+}

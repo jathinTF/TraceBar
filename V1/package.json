@@ -1,0 +1,51 @@
+{
+  "name": "tracebar-nextjs",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack && node scripts/sync-standalone-assets.cjs",
+    "start": "next start",
+    "lint": "eslint",
+    "db:sequences": "npx dotenv-cli -e .env.local -- node scripts/ensure-document-sequences.cjs",
+    "db:receipt-unit": "npx dotenv-cli -e .env.local -- node scripts/ensure-receipt-unit.cjs",
+    "db:recompute-unit-barcodes": "npx dotenv-cli -e .env.local -- node scripts/recompute-receipt-unit-barcodes.cjs",
+    "db:gate-pass": "npx dotenv-cli -e .env.local -- node scripts/migrate-gate-pass.cjs",
+    "db:users-first-last-name": "npx dotenv-cli -e .env.local -- node scripts/migrate-users-first-last-name.cjs",
+    "db:users-user-type": "npx dotenv-cli -e .env.local -- node scripts/migrate-users-user-type.cjs",
+    "db:users-employee-photo": "npx dotenv-cli -e .env.local -- node scripts/migrate-users-employee-photo.cjs",
+    "db:user-type-employee-manager": "npx dotenv-cli -e .env.local -- node scripts/migrate-user-type-employee-manager.cjs",
+    "db:admin-password-reset-otp": "npx dotenv-cli -e .env.local -- node scripts/migrate-admin-password-reset-otp.cjs",
+    "db:product-hierarchy": "npx dotenv-cli -e .env.local -- node scripts/migrate-product-hierarchy.cjs",
+    "db:product-item-code-receipt-trace": "npx dotenv-cli -e .env.local -- node scripts/migrate-product-item-code-receipt-trace.cjs",
+    "db:product-node-tree": "npx dotenv-cli -e .env.local -- node scripts/migrate-product-node-tree.cjs",
+    "db:product-node-part-number": "npx dotenv-cli -e .env.local -- node scripts/migrate-product-node-part-number.cjs",
+    "db:product-node-url": "npx dotenv-cli -e .env.local -- node scripts/migrate-product-node-url.cjs",
+    "db:product-urls-attachments": "npx dotenv-cli -e .env.local -- node scripts/migrate-product-urls-attachments.cjs",
+    "db:products": "npm run db:product-hierarchy && npm run db:product-item-code-receipt-trace && npm run db:product-node-tree && npm run db:product-node-part-number && npm run db:product-node-url && npm run db:product-urls-attachments",
+    "db:project": "npx dotenv-cli -e .env.local -- node scripts/migrate-project.cjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "bwip-js": "^4.9.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.7",
+    "jszip": "^3.10.1",
+    "next": "16.2.2",
+    "nodemailer": "^8.0.7",
+    "pg": "^8.20.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/nodemailer": "^8.0.0",
+    "@types/pg": "^8.20.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.2",
+    "typescript": "^5"
+  }
+}

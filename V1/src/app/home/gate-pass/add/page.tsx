@@ -1,0 +1,566 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { HomeShell } from "../../HomeShell";
+import { navigateHomeMenu, pushHomeTransactionView } from "../../navigateHomeMenu";
+import styles from "../../page.module.css";
+
+type IssueFromApi = { 
+  id: string;
+  issue_number: string;
+  item_name: string;
+  issue_date: string;
+  receipt_number: string;
+  supplier_id: string;
+  supplier_name: string;
+  qty: string | number;
+  item_code: string | null;
+};
+
+type SupplierFromApi = { id: string; name: string };
+
+type GatePassForm = {
+  gatePassNumber: string;
+  gatePassDate: string;
+  issueNumber: string;
+  itemName: string;
+  issueQuantity: string;
+  receiptNumber: string;
+  supplier: string;
+  returnType: "returnable" | "non-returnable";
+  returnDate: string;
+  contact: string;
+  locationDetails: string;
+};
+
+const emptyForm: GatePassForm = {
+  gatePassNumber: "",
+  gatePassDate: "",
+  issueNumber: "",
+  itemName: "",
+  issueQuantity: "",
+  receiptNumber: "",
+  supplier: "",
+  returnType: "returnable",
+  returnDate: "",
+  contact: "",
+  locationDetails: "",
+};
+
+export default function AddGatePassPage() {
+  const router = useRouter();
+  const [form, setForm] = useState(emptyForm);
+  const [formKey, setFormKey] = useState(0);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalSupplierId, setModalSupplierId] = useState("");
+  const [issuesFromDb, setIssuesFromDb] = useState<IssueFromApi[]>([]);
+  const [issuesLoaded, setIssuesLoaded] = useState(false);
+  const [suppliersFromDb, setSuppliersFromDb] = useState<SupplierFromApi[]>([]);
+  const [suppliersLoaded, setSuppliersLoaded] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const resetForm = useCallback(() => {
+    setForm(emptyForm);
+    setFormKey((k) => k + 1);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/suppliers");
+        const data = (await res.json()) as { suppliers?: SupplierFromApi[] };
+        if (!cancelled && res.ok && Array.isArray(data.suppliers)) {
+          setSuppliersFromDb(data.suppliers);
+        }
+      } finally {
+        if (!cancelled) {
+          setSuppliersLoaded(true);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/issues", { cache: "no-store" });
+        const data = (await res.json()) as { issues?: IssueFromApi[] };
+        if (!cancelled && res.ok && Array.isArray(data.issues)) {
+          setIssuesFromDb(data.issues);
+        }
+      } catch {
+        /* keep existing list */
+      } finally {
+        if (!cancelled) {
+          setIssuesLoaded(true);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const closeModal = useCallback(() => {
+    setModalOpen(false);
+    setModalSupplierId("");
+  }, []);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitError(null);
+    setIsSubmitting(true);
+    try {
+      const res = await fetch("/api/gate-passes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          gatePassDate: form.gatePassDate,
+          issueNumber: form.issueNumber,
+          itemName: form.itemName,
+          issueQuantity: form.issueQuantity,
+          receiptNumber: form.receiptNumber,
+          supplier: form.supplier,
+          returnType: form.returnType,
+          returnDate: form.returnDate,
+          contact: form.contact,
+          locationDetails: form.locationDetails,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { message?: string };
+      if (!res.ok) {
+        setSubmitError(data.message ?? "Could not save gate pass.");
+        return;
+      }
+      try {
+        sessionStorage.setItem("tracebar_gp_submitted_pending", "1");
+      } catch {
+        /* ignore */
+      }
+      resetForm();
+      pushHomeTransactionView(router, "gate-pass");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSelectMenu = useCallback(
+    (label: string) => {
+      navigateHomeMenu(router, label);
+    },
+    [router],
+  );
+
+  const filteredIssueRows = useMemo(() => {
+    if (!modalSupplierId) {
+      return [];
+    }
+    return issuesFromDb.filter((row) => row.supplier_id === modalSupplierId);
+  }, [modalSupplierId, issuesFromDb]);
+
+  useEffect(() => {
+    if (!modalOpen) {
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closeModal();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [modalOpen, closeModal]);
+
+  const applyIssueLine = useCallback((row: IssueFromApi) => {
+    const qty =
+      typeof row.qty === "number" ? row.qty : Number(String(row.qty).replace(/,/g, ""));
+    const qtyStr = Number.isFinite(qty) ? String(qty) : String(row.qty);
+    setForm((prev) => ({
+      ...prev,
+      issueNumber: row.issue_number,
+      itemName: row.item_name,
+      issueQuantity: qtyStr,
+      receiptNumber: row.receipt_number,
+      supplier: row.supplier_name,
+    }));
+    closeModal();
+  }, [closeModal]);
+
+  return (
+    <HomeShell selectedMenu="Gate Pass" onSelectMenu={handleSelectMenu}>
+      <header className={styles.pageIntro}>
+        <span className={styles.kicker}>Transactions</span>
+        <h2 className={styles.pageTitle}>Gate pass</h2>
+        <p className={styles.pageLead}>Create an outbound gate pass.</p>
+      </header>
+
+      <form
+        key={formKey}
+        className={`${styles.supplierForm} ${styles.issueForm}`}
+        onSubmit={handleSubmit}
+      >
+        <div className={styles.issueFormToolbar}>
+          <span aria-hidden="true" />
+          <button
+            type="button"
+            className={styles.helpIconButton}
+            onClick={() => setModalOpen(true)}
+            aria-label="Open issue line references"
+            title="Issue lines"
+          >
+            ?
+          </button>
+        </div>
+
+        <div className={styles.formStack}>
+          <div className={styles.formGrid}>
+            <label className={styles.formField}>
+              <span>Gate Pass Number</span>
+              <input
+                type="text"
+                placeholder="Auto-generated"
+                value={form.gatePassNumber}
+                readOnly
+                className={styles.inputReadOnly}
+                aria-readonly="true"
+              />
+            </label>
+            <label className={styles.formField}>
+              <span>Gate Pass Date</span>
+              <input
+                type="date"
+                value={form.gatePassDate}
+                onChange={(e) => setForm((p) => ({ ...p, gatePassDate: e.target.value }))}
+                required
+              />
+            </label>
+          </div>
+
+          <div className={styles.formGrid}>
+            <label className={styles.formField}>
+              <span>Issue Number</span>
+              <input
+                type="text"
+                placeholder="Enter issue number"
+                value={form.issueNumber}
+                onChange={(e) => setForm((p) => ({ ...p, issueNumber: e.target.value }))}
+                required
+              />
+            </label>
+            <label className={styles.formField}>
+              <span>Item Name</span>
+              <input
+                type="text"
+                value={form.itemName}
+                onChange={(e) => setForm((p) => ({ ...p, itemName: e.target.value }))}
+                required
+              />
+            </label>
+          </div>
+
+          <div className={styles.formGrid}>
+            <label className={styles.formField}>
+              <span>Issue Quantity</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={form.issueQuantity}
+                onChange={(e) => setForm((p) => ({ ...p, issueQuantity: e.target.value }))}
+                required
+              />
+            </label>
+            <label className={styles.formField}>
+              <span>Supplier</span>
+              <input
+                type="text"
+                value={form.supplier}
+                onChange={(e) => setForm((p) => ({ ...p, supplier: e.target.value }))}
+                required
+              />
+            </label>
+          </div>
+
+          <div className={styles.formGrid}>
+            <fieldset
+              className={styles.formFieldset}
+              style={form.returnType === "non-returnable" ? { gridColumn: "1 / -1" } : undefined}
+            >
+              <legend className={styles.formFieldsetLegend}>Return Type</legend>
+              <div className={styles.radioRow}>
+                <label className={styles.radioLabel}>
+                  <input
+                    type="radio"
+                    name="returnType"
+                    value="returnable"
+                    checked={form.returnType === "returnable"}
+                    onChange={() => setForm((p) => ({ ...p, returnType: "returnable" }))}
+                  />
+                  <span>Returnable</span>
+                </label>
+                <label className={styles.radioLabel}>
+                  <input
+                    type="radio"
+                    name="returnType"
+                    value="non-returnable"
+                    checked={form.returnType === "non-returnable"}
+                    onChange={() =>
+                      setForm((p) => ({ ...p, returnType: "non-returnable", returnDate: "" }))
+                    }
+                  />
+                  <span>Non-Returnable</span>
+                </label>
+              </div>
+            </fieldset>
+            {form.returnType === "returnable" ? (
+              <label className={styles.formField}>
+                <span>Return Date</span>
+                <input
+                  type="date"
+                  value={form.returnDate}
+                  onChange={(e) => setForm((p) => ({ ...p, returnDate: e.target.value }))}
+                  required
+                />
+              </label>
+            ) : null}
+          </div>
+
+          <div className={styles.formGridThree}>
+            <label className={styles.formField}>
+              <span>Receipt Number</span>
+              <input
+                type="text"
+                value={form.receiptNumber}
+                onChange={(e) => setForm((p) => ({ ...p, receiptNumber: e.target.value }))}
+                required
+              />
+            </label>
+            <label className={styles.formField}>
+              <span>Contact</span>
+              <input
+                type="text"
+                placeholder="Enter contact number"
+                value={form.contact}
+                onChange={(e) => setForm((p) => ({ ...p, contact: e.target.value }))}
+                required
+              />
+            </label>
+            <label className={styles.formField}>
+              <span>Location Details</span>
+              <textarea
+                placeholder="Enter location details"
+                value={form.locationDetails}
+                onChange={(e) => setForm((p) => ({ ...p, locationDetails: e.target.value }))}
+                rows={4}
+                required
+              />
+            </label>
+          </div>
+        </div>
+
+        {submitError ? (
+          <p className={styles.formSubmitError} role="alert">
+            {submitError}
+          </p>
+        ) : null}
+
+        <div className={styles.formActions}>
+          <button className={styles.primaryAction} type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Saving…" : "Submit"}
+          </button>
+          <button className={styles.secondaryAction} type="button" onClick={resetForm}>
+            Reset
+          </button>
+          <Link href="/home?view=gate-pass" className={styles.cancelDanger}>
+            Cancel
+          </Link>
+        </div>
+      </form>
+
+      {modalOpen ? (
+        <div
+          className={styles.modalBackdrop}
+          role="presentation"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) {
+              closeModal();
+            }
+          }}
+        >
+          <div
+            className={styles.modalDialog}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="gate-pass-issue-title"
+            aria-describedby="gate-pass-issue-desc"
+          >
+            <header className={styles.modalHeader}>
+              <div className={styles.modalHeaderText}>
+                <h3 id="gate-pass-issue-title">Issue lines</h3>
+                <p id="gate-pass-issue-desc" className={styles.modalHeaderDesc}>
+                  Pick a supplier, then an issue line for this gate pass.
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.modalCloseIcon}
+                onClick={closeModal}
+                aria-label="Close"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </header>
+
+            <div className={styles.modalBody}>
+              <section className={styles.modalFilterCard} aria-label="Filter options">
+                <div className={styles.modalFilterCardHeader}>
+                  <span className={styles.modalFilterLabel}>Filter</span>
+                  <span className={styles.modalFilterHint}>Select a supplier to load issue lines.</span>
+                </div>
+                <div className={styles.modalFilterRow}>
+                  <label className={styles.modalRadio}>
+                    <input type="radio" name="gate-pass-issue-filter" checked onChange={() => {}} />
+                    <span>By supplier</span>
+                  </label>
+                  <div className={styles.modalSelectWrap}>
+                    <label htmlFor="gate-pass-modal-supplier" className={styles.visuallyHidden}>
+                      Supplier
+                    </label>
+                    <select
+                      id="gate-pass-modal-supplier"
+                      className={styles.modalSelect}
+                      value={modalSupplierId}
+                      onChange={(e) => setModalSupplierId(e.target.value)}
+                      disabled={!suppliersLoaded}
+                    >
+                      <option value="">
+                        {!suppliersLoaded
+                          ? "Loading suppliers…"
+                          : suppliersFromDb.length === 0
+                            ? "No suppliers in database"
+                            : "Select Supplier"}
+                      </option>
+                      {suppliersFromDb.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </section>
+
+              <section className={styles.modalTableSection} aria-label="Issue line records">
+                <div className={styles.modalTableToolbar}>
+                  <span className={styles.modalTableTitle}>Records</span>
+                  {modalSupplierId ? (
+                    <span className={styles.modalTableCount}>
+                      {filteredIssueRows.length} {filteredIssueRows.length === 1 ? "row" : "rows"}
+                    </span>
+                  ) : (
+                    <span className={styles.modalTableCountMuted}>No supplier selected</span>
+                  )}
+                </div>
+                <div className={styles.modalTableWrap}>
+                  <table className={styles.modalDataTable}>
+                    <thead>
+                      <tr>
+                        <th>Issue Number</th>
+                        <th>Issue date</th>
+                        <th>Supplier</th>
+                        <th>Receipt Number</th>
+                        <th>Item name</th>
+                        <th>Item code</th>
+                        <th className={styles.modalThNumeric}>Issue Qty</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {!modalSupplierId ? (
+                        <tr>
+                          <td colSpan={7} className={styles.modalTableEmptyCell}>
+                            <div className={styles.modalTableEmpty}>
+                              <span className={styles.modalEmptyIcon} aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+                                  <path d="M4 7h16M4 12h10M4 17h16" />
+                                </svg>
+                              </span>
+                              <span className={styles.modalEmptyTitle}>Select a supplier</span>
+                              <span className={styles.modalEmptyText}>
+                                Pick a supplier above to load issue lines in the table.
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : !issuesLoaded ? (
+                        <tr>
+                          <td colSpan={7} className={styles.modalTableEmptyCell}>
+                            <div className={styles.modalTableEmpty}>
+                              <span className={styles.modalEmptyTitle}>Loading issues…</span>
+                              <span className={styles.modalEmptyText}>
+                                Fetching issue records from the database.
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : filteredIssueRows.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className={styles.modalTableEmptyCell}>
+                            <div className={styles.modalTableEmpty}>
+                              <span className={styles.modalEmptyTitle}>No issue lines</span>
+                              <span className={styles.modalEmptyText}>
+                                There are no issue lines for this supplier yet.
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredIssueRows.map((row) => (
+                          <tr key={row.id}>
+                            <td>
+                              <button
+                                type="button"
+                                className={styles.modalRowApply}
+                                onClick={() => applyIssueLine(row)}
+                              >
+                                {row.issue_number}
+                              </button>
+                            </td>
+                            <td>{row.issue_date}</td>
+                            <td>{row.supplier_name}</td>
+                            <td>
+                              <span className={styles.modalCellMono}>{row.receipt_number}</span>
+                            </td>
+                            <td className={styles.modalCellItem}>{row.item_name}</td>
+                            <td>
+                              <span className={styles.modalCellMonoSm}>{row.item_code ?? "—"}</span>
+                            </td>
+                            <td className={styles.modalCellNumeric}>{row.qty}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <footer className={styles.modalFooter}>
+                <button type="button" className={styles.modalCloseBtn} onClick={closeModal}>
+                  Close
+                </button>
+              </footer>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </HomeShell>
+  );
+}
